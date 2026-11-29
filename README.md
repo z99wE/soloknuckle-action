@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: z99wE/soloknuckle-action@v1.0.0
+      - uses: z99wE/soloknuckle-action@v1.3.5
         with:
           working-directory: '.'
           strict: 'true'
