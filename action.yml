@@ -1,0 +1,38 @@
+name: 'Soloknuckle Production Hygiene Check'
+description: 'Run Soloknuckle pre-flight production hygiene checks (secret scan, lint, typecheck, tests) on your repository.'
+author: 'viktosou'
+branding:
+  icon: 'shield'
+  color: 'orange'
+inputs:
+  working-directory:
+    description: 'Working directory to run Soloknuckle check in'
+    required: false
+    default: '.'
+  strict:
+    description: 'Pass --strict to fail on warnings as well as errors'
+    required: false
+    default: 'true'
+  version:
+    description: 'Pinned soloknuckle npm version to run (never latest)'
+    required: false
+    default: '1.3.5'
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Node.js 22
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - name: Run Soloknuckle check
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        SOLOKNUCKLE_STRICT: ${{ inputs.strict }}
+        SOLOKNUCKLE_VERSION: ${{ inputs.version }}
+      run: |
+        ARGS=("check")
+        if [ "${SOLOKNUCKLE_STRICT}" = "true" ]; then
+          ARGS+=("--strict")
+        fi
+        npx -y "soloknuckle@${SOLOKNUCKLE_VERSION}" "${ARGS[@]}"

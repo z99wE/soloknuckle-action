@@ -1,0 +1,52 @@
+name: Test Soloknuckle Action
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-pass-and-fail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create passing sample project
+        run: |
+          mkdir -p /tmp/sample-pass
+          cd /tmp/sample-pass
+          git init
+          echo '{"name":"sample-pass","version":"1.0.0","scripts":{"test":"echo ok"}}' > package.json
+          echo '{}' > package-lock.json
+
+      - name: Test action passes on clean project
+        uses: ./
+        with:
+          working-directory: /tmp/sample-pass
+          strict: 'false'
+          version: '1.3.5'
+
+      - name: Create failing sample project (leaked key)
+        run: |
+          mkdir -p /tmp/sample-fail
+          cd /tmp/sample-fail
+          git init
+          echo '{"name":"sample-fail","version":"1.0.0"}' > package.json
+          echo 'const key = "sk-proj-1234567890abcdef1234567890abcdef";' > app.js
+          git add .
+
+      - name: Test action fails on secret leak
+        id: fail-test
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: /tmp/sample-fail
+          strict: 'true'
+          version: '1.3.5'
+
+      - name: Verify failure occurred
+        run: |
+          if [ "${{ steps.fail-test.outcome }}" != "failure" ]; then
+            echo "Expected soloknuckle-action to fail on leaked secret"
+            exit 1
+          fi
